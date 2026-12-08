@@ -1,29 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react'
+import { getStatistici } from '../api/statistici'
 
 export default function PanouStatistici() {
-  const [destinatii, setDestinatii] = useState([]);
-  const [prag, setPrag] = useState(3);
+  const [prag, setPrag] = useState(3)
+  const [tara, setTara] = useState('')
+  const [date, setDate] = useState(null)
 
   useEffect(() => {
-    async function incarcaStatistici() {
-      try {
-        const response = await fetch('http://localhost:3001/destinatii');
-        const data = await response.json();
-        
-        // Dacă baza de date vine normal sau sub formă de obiect (paginat)
-        const lista = Array.isArray(data) ? data : (data.data || []);
-        setDestinatii(lista);
-      } catch (err) {
-        console.error("Eroare la panou:", err);
-      }
-    }
-    incarcaStatistici();
-  }, []);
-
-  // Calculele pentru statistici
-  const destinatiiEligibile = destinatii.filter(d => d.zile >= prag);
-  const totalZile = destinatiiEligibile.reduce((suma, d) => suma + d.zile, 0);
-  const mediaZile = destinatiiEligibile.length > 0 ? totalZile / destinatiiEligibile.length : 0;
+    if (!Number.isInteger(prag) || prag < 1) return
+    getStatistici(prag, tara)
+      .then(setDate)
+      .catch(console.error)
+  }, [prag, tara])
 
   return (
     <section className="panou">
@@ -36,20 +24,28 @@ export default function PanouStatistici() {
           value={prag}
           onChange={(e) => setPrag(Number(e.target.value))}
         />{' '}
-        zile
+        zile &nbsp;&nbsp; Țara{' '}
+        <input
+          type="text"
+          placeholder="toate"
+          value={tara}
+          onChange={(e) => setTara(e.target.value)}
+        />
       </p>
 
-      {destinatiiEligibile.length === 0 ? (
-        <div className="gol">
-          Nicio destinație cu cel puțin {prag} zile.
-        </div>
-      ) : (
-        <ul>
-          <li>Destinații: {destinatiiEligibile.length}</li>
-          <li>Total zile: {totalZile}</li>
-          <li>Media: {mediaZile} zile</li>
-        </ul>
+      {date && (
+        date.destinatii === 0 ? (
+          <div className="gol">
+            Nicio destinație cu cel puțin {prag} zile.
+          </div>
+        ) : (
+          <ul>
+            <li>Destinații: {date.destinatii}</li>
+            <li>Total zile: {date.zile}</li>
+            <li>Media: {date.medie} zile</li>
+          </ul>
+        )
       )}
     </section>
-  );
+  )
 }
